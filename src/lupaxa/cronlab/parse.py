@@ -8,13 +8,7 @@ from lupaxa.cronlab.errors import ParseError
 from lupaxa.cronlab.model import CronExpression, Field
 from lupaxa.cronlab.validate import validate
 
-_FIELD_SPECS: tuple[tuple[str, int, int], ...] = (
-    ("minute", 0, 59),
-    ("hour", 0, 23),
-    ("day_of_month", 1, 31),
-    ("month", 1, 12),
-    ("day_of_week", 0, 7),
-)
+_FIELD_SPECS: tuple[tuple[str, int, int], ...] = (("minute", 0, 59), ("hour", 0, 23), ("day_of_month", 1, 31), ("month", 1, 12), ("day_of_week", 0, 7))
 
 _UNSUPPORTED = re.compile(r"(?i)(?:@[a-z]+|[a-z]+|[LW#?])")
 
@@ -26,14 +20,8 @@ def parse(expression: str) -> CronExpression:
     parts = text.split()
     if len(parts) != 5:
         raise ParseError(f"expected 5 fields, got {len(parts)}")
-    minute, hour, day_of_month, month, day_of_week = (
-        _parse_field(name, raw, low, high)
-        for (name, low, high), raw in zip(_FIELD_SPECS, parts, strict=True)
-    )
-    result = CronExpression(
-        raw=text,
-        fields=(minute, hour, day_of_month, month, day_of_week),
-    )
+    minute, hour, day_of_month, month, day_of_week = (_parse_field(name, raw, low, high) for (name, low, high), raw in zip(_FIELD_SPECS, parts, strict=True))
+    result = CronExpression(raw=text, fields=(minute, hour, day_of_month, month, day_of_week))
     validate(result)
     return result
 

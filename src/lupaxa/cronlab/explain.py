@@ -4,21 +4,7 @@ from __future__ import annotations
 
 from lupaxa.cronlab.model import CronExpression, Field
 
-_MONTHS = (
-    "",
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
+_MONTHS = ("", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 _DOW = {
     0: "Sunday",
     1: "Monday",
@@ -33,38 +19,14 @@ _DOW = {
 
 def explain(expression: CronExpression) -> str:
     minute, hour, dom, month, dow = expression.fields
-    if (
-        minute.raw.startswith("*/")
-        and hour.raw == "*"
-        and dom.raw == "*"
-        and month.raw == "*"
-        and dow.raw == "*"
-    ):
+    if minute.raw.startswith("*/") and hour.raw == "*" and dom.raw == "*" and month.raw == "*" and dow.raw == "*":
         step = minute.raw.split("/", 1)[1]
         return f"Every {step} minutes."
-    if (
-        minute.raw == "35"
-        and hour.raw == "5"
-        and dom.raw == "*"
-        and month.raw == "*"
-        and dow.raw == "1-5"
-    ):
+    if minute.raw == "35" and hour.raw == "5" and dom.raw == "*" and month.raw == "*" and dow.raw == "1-5":
         return "At 05:35 on every weekday (Monday through Friday)."
-    if (
-        minute.raw == "0"
-        and hour.raw == "9"
-        and dom.raw == "*"
-        and month.raw == "*"
-        and dow.raw == "*"
-    ):
+    if minute.raw == "0" and hour.raw == "9" and dom.raw == "*" and month.raw == "*" and dow.raw == "*":
         return "At 09:00 every day."
-    if (
-        minute.raw == "0"
-        and hour.raw == "0"
-        and dom.raw == "1"
-        and month.raw == "1"
-        and dow.raw == "*"
-    ):
+    if minute.raw == "0" and hour.raw == "0" and dom.raw == "1" and month.raw == "1" and dow.raw == "*":
         return "At 00:00 on 1 January."
     clock = f"{min(hour.values):02d}:{min(minute.values):02d}"
     return f"At {clock}{_day_clause(dom, month, dow)}."

@@ -5,18 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from lupaxa.cronlab import __version__
-from lupaxa.cronlab.errors import (
-    CronlabError,
-    FromError,
-    HorizonError,
-    ParseError,
-    TimezoneError,
-    ValidationError,
-)
+from lupaxa.cronlab.errors import CronlabError, FromError, HorizonError, ParseError, TimezoneError, ValidationError
 from lupaxa.cronlab.explain import explain
 from lupaxa.cronlab.parse import parse
 from lupaxa.cronlab.schedule import next_runs
@@ -26,14 +19,8 @@ _EXIT_HORIZON = 1
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Validate, explain, and preview five-field Vixie cron expressions."
-    )
-    parser.add_argument(
-        "--version",
-        action="store_true",
-        help="Show version information and exit.",
-    )
+    parser = argparse.ArgumentParser(description="Validate, explain, and preview five-field Vixie cron expressions.")
+    parser.add_argument("--version", action="store_true", help="Show version information and exit.")
     sub = parser.add_subparsers(dest="command")
 
     validate_cmd = sub.add_parser("validate", help="Check that an expression is valid.")
@@ -97,7 +84,7 @@ def _run(args: argparse.Namespace, as_json: bool) -> int:
         else:
             print(text)
         return 0
-    start = _parse_from(args.from_text) if args.from_text else datetime.now(timezone.utc)
+    start = _parse_from(args.from_text) if args.from_text else datetime.now(UTC)
     runs = next_runs(expression, start=start, tz_name=args.timezone, count=args.count)
     formatted = [item.isoformat(timespec="seconds") for item in runs]
     if as_json:
@@ -123,13 +110,7 @@ def _parse_from(text: str) -> datetime:
     return instant
 
 
-def _envelope(
-    args: argparse.Namespace,
-    *,
-    ok: bool,
-    start: datetime | None = None,
-    error: CronlabError | None = None,
-) -> dict[str, Any]:
+def _envelope(args: argparse.Namespace, *, ok: bool, start: datetime | None = None, error: CronlabError | None = None) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "dialect": "vixie",
         "expression": getattr(args, "expression", None),

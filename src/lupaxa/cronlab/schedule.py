@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from calendar import monthrange
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from lupaxa.cronlab.errors import HorizonError, TimezoneError
@@ -13,13 +13,7 @@ _MAX_ITERATIONS = 1_200_000
 _HORIZON_DAYS = 730
 
 
-def next_runs(
-    expression: CronExpression,
-    *,
-    start: datetime,
-    tz_name: str,
-    count: int,
-) -> list[datetime]:
+def next_runs(expression: CronExpression, *, start: datetime, tz_name: str, count: int) -> list[datetime]:
     try:
         zone = ZoneInfo(tz_name)
     except (ZoneInfoNotFoundError, KeyError) as exc:
@@ -27,20 +21,15 @@ def next_runs(
     if start.tzinfo is None:
         raise TimezoneError("start must be timezone-aware")
     cursor = start.astimezone(zone)
-    if cursor.second or cursor.microsecond:
-        cursor = cursor.replace(second=0, microsecond=0) + timedelta(minutes=1)
-    else:
-        cursor = cursor + timedelta(minutes=1)
-    horizon = start.astimezone(timezone.utc) + timedelta(days=_HORIZON_DAYS)
+    cursor = cursor.replace(second=0, microsecond=0) + timedelta(minutes=1) if cursor.second or cursor.microsecond else cursor + timedelta(minutes=1)
+    horizon = start.astimezone(UTC) + timedelta(days=_HORIZON_DAYS)
     found: list[datetime] = []
     iterations = 0
     while len(found) < count and iterations < _MAX_ITERATIONS:
         iterations += 1
-        if cursor.astimezone(timezone.utc) > horizon:
+        if cursor.astimezone(UTC) > horizon:
             break
-        matched = _localize_if_real(
-            zone, cursor.year, cursor.month, cursor.day, cursor.hour, cursor.minute
-        )
+        matched = _localize_if_real(zone, cursor.year, cursor.month, cursor.day, cursor.hour, cursor.minute)
         if matched is not None and _matches(expression, matched):
             found.append(matched)
         cursor = cursor + timedelta(minutes=1)
@@ -49,20 +38,12 @@ def next_runs(
     return found
 
 
-def _localize_if_real(
-    zone: ZoneInfo, year: int, month: int, day: int, hour: int, minute: int
-) -> datetime | None:
+def _localize_if_real(zone: ZoneInfo, year: int, month: int, day: int, hour: int, minute: int) -> datetime | None:
     if day > monthrange(year, month)[1]:
         return None
     candidate = datetime(year, month, day, hour, minute, tzinfo=zone, fold=0)
-    back = candidate.astimezone(timezone.utc).astimezone(zone)
-    if (back.year, back.month, back.day, back.hour, back.minute) != (
-        year,
-        month,
-        day,
-        hour,
-        minute,
-    ):
+    back = candidate.astimezone(UTC).astimezone(zone)
+    if (back.year, back.month, back.day, back.hour, back.minute) != (year, month, day, hour, minute):
         return None
     return candidate.replace(fold=0)
 
